@@ -3,7 +3,7 @@
 window.SLF_CATEGORIES = [
   ['city', 'City', 'Stadt'],
   ['country', 'Country', 'Land'],
-  ['river', 'River', 'Fluss'],
+  ['sport', 'Sport', 'Sportart'],
   ['name', 'First name', 'Vorname'],
   ['animal', 'Animal', 'Tier'],
   ['job', 'Job', 'Beruf'],
@@ -12,7 +12,7 @@ window.SLF_CATEGORIES = [
   ['drink', 'Drink', 'Getränk'],
   ['thing', 'Thing', 'Gegenstand'],
   ['film', 'Film or series', 'Film oder Serie'],
-  ['sport', 'Sport', 'Sportart'],
+  ['river', 'River', 'Fluss'],
   ['colour', 'Colour', 'Farbe'],
   ['water', 'Body of water', 'Gewässer'],
   ['mountain', 'Mountain', 'Berg oder Gebirge'],
@@ -48,7 +48,7 @@ window.SLF_CATEGORIES = [
   ['round', 'Something round', 'Etwas Rundes']
 ];
 window.SLF_PRESETS = {
-  classic: ['city', 'country', 'river', 'name', 'animal', 'job'],
+  classic: ['city', 'country', 'sport', 'name', 'animal', 'job'],
   family: ['city', 'country', 'name', 'animal', 'food', 'toy', 'kitchen'],
-  hard: ['capital', 'river', 'mountain', 'famous', 'instrument', 'book', 'element', 'language']
+  hard: ['capital', 'sport', 'mountain', 'famous', 'instrument', 'book', 'element', 'language']
 };

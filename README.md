@@ -3,7 +3,7 @@
 Two games for one table, each in English and German: https://gummihurdal.github.io/trivia-game/
 
 - **Trivia Duel** (`/trivia/`): 200 questions, two to four players on one phone.
-- **Stadt Land Fluss / City, Country, River** (`/stadt-land-fluss/`): two to eight players on one phone, on everyone's own phone (joined by a game code, no server) or on paper.
+- **Stadt Land Fluss / City, Country, River** (`/stadt-land-fluss/`): two to eight players on one phone, on everyone's own phone (joined by a game code, no server) or on paper. The classic set is City, Country, Sport, First name, Animal, Job; River is one of the optional categories.
 
 Plain HTML, CSS and JavaScript: no build step, no request to any other host, no accounts, no service worker. Everything is kept in the player's own browser. GitHub Pages serves the `main` branch; a push is live after a minute or two.
 
@@ -18,7 +18,7 @@ Plain HTML, CSS and JavaScript: no build step, no request to any other host, no 
 | `tools/pictures.js` | makes the icons and the share picture; run it only after changing them |
 | `tests/` | the tests |
 
-When you change a `.js`, `.css` or picture, raise the number in `?v=1` in **all three** HTML files (`sed -i 's/?v=1"/?v=2"/' index.html */index.html`). Browsers keep files for ten minutes; the number makes them fetch the new ones.
+When you change a `.js`, `.css` or picture, raise the number in `?v=2` in **all three** HTML files (`sed -i 's/?v=2"/?v=3"/' index.html */index.html`). Browsers keep files for ten minutes; the number makes them fetch the new ones.
 
 Add questions and categories only at the end of their lists: saved games and game codes refer to their position.
 

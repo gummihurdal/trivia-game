@@ -79,8 +79,8 @@ run('stadt land fluss', async () => {
   const host = await open({ locale: 'de-DE' }), guest = await open({ locale: 'en-GB' }); await host.clock.install(); await guest.clock.install();
   await setup(host, ['Mia', 'Tom'], async () => {
     await host.click('#mode-own'); await host.click('#rounds-5'); await host.click('#time-60'); await host.click('#preset-custom'); 
-    for (const c of ['river', 'bird', 'round']) await host.check('#cat-' + c, { force: true }); await host.fill('#own-cat', 'Etwas Blaues'); await host.press('#own-cat', 'Enter');
-    same(await text(host, '#picked'), 'Stadt, Land, Vorname, Tier, Beruf, Vogel, Etwas Rundes, Etwas Blaues'.replace('Land, ', 'Land, Fluss, '), 'chosen categories');
+    for (const c of ['bird', 'round']) await host.check('#cat-' + c, { force: true }); await host.fill('#own-cat', 'Etwas Blaues'); await host.press('#own-cat', 'Enter');
+    same(await text(host, '#picked'), 'Stadt, Land, Sportart, Vorname, Tier, Beruf, Vogel, Etwas Rundes, Etwas Blaues', 'chosen categories');
   });
   const code = (await host.locator('#game-code').innerText()).trim();
   await guest.goto(URL_); await guest.click('#join'); await guest.fill('#code', '123'); await guest.click('#join-go'); same(await text(guest, '.error'), 'That code is not right. Check it sign by sign.', 'wrong code');
@@ -125,7 +125,19 @@ run('stadt land fluss', async () => {
 
   /* reduced motion: the letter stands still at once */
   page = await open({ reducedMotion: 'reduce' }); await page.clock.install(); await setup(page, ['A', 'B']); await page.click('#go'); await page.clock.runFor(50); same(await text(page, '#big'), (await slf(page)).letters[0], 'no spinning under reduced motion');
+  /* Sport stands where River stood; River is optional */
+  for (const [locale, classic, hard, river] of [['en-GB', 'City, Country, Sport, First name, Animal, Job', 'Sport, Mountain', 'River'], ['de-DE', 'Stadt, Land, Sportart, Vorname, Tier, Beruf', 'Sportart, Berg oder Gebirge', 'Fluss']]) {
+    page = await open({ locale }); await page.goto(URL_); same(await text(page, '#picked'), classic, 'classic set'); same(await page.locator('#cat-river').isChecked(), false, 'River is off');
+    await page.click('#preset-hard'); ok((await text(page, '#picked')).startsWith(hard), 'hard set'); await page.click('#preset-family'); ok(!(await text(page, '#picked')).includes(river), 'family set without River');
+    await page.click('#preset-custom'); await page.locator('#cat-river').click({ force: true }); ok((await text(page, '#picked')).includes(river), 'River can be switched on'); await page.reload(); ok((await text(page, '#picked')).includes(river), 'and is then remembered');
+  }
+  /* what an earlier visit left behind: the remembered set changes once, a running game keeps River until it ends */
+  page = await open(); await page.clock.install(); await setup(page, ['A', 'B']);
+  await page.evaluate(() => { for (const key of ['games.slf.game', 'games.slf.setup']) { const s = JSON.parse(localStorage[key]); delete s.rev; s.cats = ['city', 'country', 'river', 'name', 'animal', 'job']; localStorage[key] = JSON.stringify(s); } });
+  await page.reload(); await go(page); same(await page.locator('.fill label').allInnerTexts(), ['City', 'Country', 'River', 'First name', 'Animal', 'Job'], 'running game keeps River');
+  await done(page); await go(page); await done(page); await page.click('#to-board'); await page.click('#end'); await box(page, 'yes'); await page.click('#again'); same((await slf(page)).cats, ['city', 'country', 'sport', 'name', 'animal', 'job'], 'the next game has Sport');
+  await page.click('#pause'); await page.click('#new'); await box(page, 'yes'); same(await text(page, '#picked'), 'City, Country, Sport, First name, Animal, Job', 'remembered set changed over');
   /* twelve categories at most */
-  page = await open(); await page.goto(URL_); await page.click('#preset-custom'); for (const c of ['plant', 'food', 'drink', 'thing', 'film', 'sport', 'colour']) await page.locator('#cat-' + c).click({ force: true });
+  page = await open(); await page.goto(URL_); await page.click('#preset-custom'); for (const c of ['plant', 'food', 'drink', 'thing', 'film', 'river', 'colour']) await page.locator('#cat-' + c).click({ force: true });
   same(await page.locator('#all-cats input:checked').count(), 12, 'twelve categories at most');
 });

@@ -19,6 +19,9 @@ run('units', async () => {
   ok(SLF_CATEGORIES.length >= 30, 'at least 30 categories: ' + SLF_CATEGORIES.length);
   for (const o of [0, 1, 2]) same(new Set(SLF_CATEGORIES.map(c => c[o])).size, SLF_CATEGORIES.length, 'no category twice');
 
+  same(SLF_PRESETS.classic, ['city', 'country', 'sport', 'name', 'animal', 'job'], 'classic set');
+  for (const [name, cats] of Object.entries(SLF_PRESETS)) ok(!cats.includes('river') && new Set(cats).size === cats.length && cats.every(c => SLF_CATEGORIES.some(x => x[0] === c)), 'set ' + name);
+
   // The functions of the game, with the shared random numbers taken from site.js itself.
   const src = fs.readFileSync(path.join(ROOT, 'assets/site.js'), 'utf8');
   const take = name => { const from = src.indexOf('function ' + name), to = src.indexOf('\n  }\n', from) + 4; return eval('(' + src.slice(from, to) + ')'); };

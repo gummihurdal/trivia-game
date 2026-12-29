@@ -8,11 +8,16 @@
   const german = () => Site.lang === 'de';
   const label = id => CATS.find(c => c[0] === id)[german() ? 2 : 1];
 
+  /* On 29 Dec 2026 Sport took the place of River in the ready-made sets. A selection remembered from before
+     (without rev 2) is changed over once; River can still be switched on by hand. A game in progress keeps its categories. */
+  const REV = 2;
+  const renewed = s => s.rev === REV ? s.cats : SLF.sorted(s.cats.map(c => c === 'river' ? 'sport' : c));
+
   /* ---------- set-up: remembered for the next game ---------- */
   function loadSetup() {
     const s = store.get(SETUP) || {}, names = Site.savedNames(), known = CATS.map(c => c[0]);
     const pick = (v, list, other) => list.includes(v) ? v : other;
-    const cats = Array.isArray(s.cats) ? SLF.sorted(s.cats.filter(c => known.includes(c))).slice(0, SLF.MAX_CATS) : PRESETS.classic;
+    const cats = Array.isArray(s.cats) ? SLF.sorted(renewed(s).filter(c => known.includes(c))).slice(0, SLF.MAX_CATS) : PRESETS.classic;
     return {
       mode: pick(s.mode, MODES, 'phone'), names: range(Math.min(MAX, Math.max(MIN, Number.isInteger(s.players) ? s.players : names.length))).map(k => names[k] || ''),
       cats: [...cats], own: Array.isArray(s.own) ? s.own.filter(x => typeof x === 'string').slice(0, Math.min(SLF.MAX_OWN, SLF.MAX_CATS - cats.length)) : [],
@@ -20,7 +25,7 @@
     };
   }
   let D = loadSetup();
-  const saveSetup = () => { const { names, ...rest } = D; store.set(SETUP, { ...rest, players: names.length }); Site.saveNames(names); };
+  const saveSetup = () => { const { names, ...rest } = D; store.set(SETUP, { ...rest, rev: REV, players: names.length }); Site.saveNames(names); };
 
   /* ---------- the game ----------
      phase  lobby (code) > ready > play > read (own phone) > review (one phone) or points (typed in) > board > ready … end
@@ -33,7 +38,7 @@
   let G = store.get(GAME); if (!okGame(G)) G = null;
   const save = () => { if (G) store.set(GAME, G); else store.del(GAME); };
   function newGame(set, more) {
-    const g = { v: 1, mode: set.mode, names: [...set.names], cats: [...set.cats], own: [...set.own], rounds: set.rounds, time: set.time, stop: set.stop, skip: set.skip, german: set.german ?? german(), classic: set.classic,
+    const g = { v: 1, rev: REV, mode: set.mode, names: [...set.names], cats: [...set.cats], own: [...set.own], rounds: set.rounds, time: set.time, stop: set.stop, skip: set.skip, german: set.german ?? german(), classic: set.classic,
       seed: set.seed ?? SLF.newSeed(), join: false, round: 0, turn: 0, done: 0, phase: set.mode === 'own' && !more ? 'lobby' : 'ready', paused: false, ans: [], marks: [], give: [], sums: [], how: [], ms: 0, at: 0, lim: 0, best: null, bestBy: null, ...more };
     g.letters = SLF.letters(g); g.code = SLF.encode(g);
     return g;
@@ -293,7 +298,7 @@
     const list = h('ul', { cls: 'rank block' }, order.map(k => h('li', { cls: final && sum[k] === best ? 'won' : null }, h('span', { cls: 'who' }, name(k), final ? null : h('small', null, t('thisRound', roundPoints(G.done - 1, k)))), h('span', { cls: 'num' }, t('pts', sum[k])))));
     const fix = btn(t('correct'), () => { G.over = final; to(G.mode === 'phone' ? 'review' : 'points'); }, '', { id: 'correct' });
     const acts = final
-      ? h('div', { cls: 'acts two' }, btn(t('again'), () => { G = newGame({ ...G, german: german(), seed: undefined }); save(); Site.paint(); }, 'main', { id: 'again' }), btn(t('share'), () => Site.share(t('shareText', order.map(k => name(k) + ' ' + sum[k]).join(', '), headline.replace(/([^!])$/, '$1.')), Site.siteUrl('stadt-land-fluss/')), '', { id: 'share' }), btn(t('newSetup'), () => { G = null; save(); D = loadSetup(); Site.paint(); }, '', { id: 'new' }), fix, rulesLink())
+      ? h('div', { cls: 'acts two' }, btn(t('again'), () => { G = newGame({ ...G, cats: renewed(G), german: german(), seed: undefined }); save(); Site.paint(); }, 'main', { id: 'again' }), btn(t('share'), () => Site.share(t('shareText', order.map(k => name(k) + ' ' + sum[k]).join(', '), headline.replace(/([^!])$/, '$1.')), Site.siteUrl('stadt-land-fluss/')), '', { id: 'share' }), btn(t('newSetup'), () => { G = null; save(); D = loadSetup(); Site.paint(); }, '', { id: 'new' }), fix, rulesLink())
       : h('div', { cls: 'acts two' }, btn(t('nextRound'), nextRound, 'main', { id: 'next' }), fix, btn(t('endNow'), async () => { if (await ask({ title: t('endAsk'), text: t('endText'), yes: t('endYes'), no: t('cancel') })) to('end'); }, '', { id: 'end' }));
     return { title: t('slf') + ': ' + headline, body: [h('h1', null, headline), final ? null : h('p', { cls: 'lede' }, t('after', G.done, G.rounds)), list, acts, block(h('h2', null, t('table')), scoreTable())] };
   }
