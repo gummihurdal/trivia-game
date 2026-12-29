@@ -1,0 +1,147 @@
+/* Shared look of the whole site: squared paper, a blue ballpoint for actions,
+   a yellow highlighter for what is chosen or has won, a red pen for corrections. */
+
+@font-face{font-family:Hyperlegible;font-weight:400;font-display:swap;src:url(fonts/hyperlegible-400.woff2) format("woff2")}
+@font-face{font-family:Hyperlegible;font-weight:700;font-display:swap;src:url(fonts/hyperlegible-700.woff2) format("woff2")}
+@font-face{font-family:Hyperlegible;font-weight:800;font-display:swap;src:url(fonts/hyperlegible-800.woff2) format("woff2")}
+
+:root{
+  color-scheme:light dark;
+  --page:#f1f5fb; --sheet:#fff; --ink:#16213e; --soft:#4d5a75; --line:#c9d3e3; --edge:#7a88a5; --grid:#dfe8f5;
+  --pen:#2347c5; --pen-deep:#1a379e; --on-pen:#fff;
+  --mark:#ffd84d; --on-mark:#16213e; --swipe:#ffd84d;
+  --ok:#0c7049; --on-ok:#fff; --no:#b8283f; --on-no:#fff;
+  --shade:rgba(22,33,62,.55);
+  --font:Hyperlegible,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --page:#111a30; --sheet:#1a2542; --ink:#eef2fb; --soft:#aebad4; --line:#35436a; --edge:#7284b0; --grid:#1d2949;
+  --pen:#9db3ff; --pen-deep:#bccbff; --on-pen:#101a35;
+  --swipe:#8a6c0c; --ok:#57d39b; --on-ok:#06281a; --no:#ff93a3; --on-no:#3a0711;
+  --shade:rgba(4,8,20,.72);
+}}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+  font:400 1.0625rem/1.5 var(--font);color:var(--ink);background:var(--page);overflow-wrap:break-word}
+main{flex:1;width:100%;max-width:42rem;margin:0 auto;padding:.5rem max(1rem,env(safe-area-inset-right)) 2rem max(1rem,env(safe-area-inset-left))}
+[hidden]{display:none!important}
+
+h1,h2,h3{line-height:1.15;margin:0;font-weight:800;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(1.85rem,1.5rem + 2vw,2.6rem)}
+h2{font-size:1.3rem}
+h3{font-size:1.1rem;letter-spacing:0}
+h1:focus{outline:none}
+p{margin:0}
+a{color:var(--pen);text-underline-offset:.18em}
+.lede{color:var(--soft);font-size:1.1rem;margin-top:.5rem;max-width:36rem}
+.soft{color:var(--soft)}
+.note{color:var(--soft);font-size:.97rem}
+.stack>*+*{margin-top:1rem}
+.block{margin-top:2rem}
+.block>h2+*{margin-top:.75rem}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:.4rem}
+
+/* ---- top and bottom of every screen that is not a play screen ---- */
+.top{width:100%;max-width:62rem;margin:0 auto;padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:4.5rem}
+.brand{display:inline-flex;align-items:center;gap:.6rem;min-height:48px;font-weight:800;color:var(--ink);text-decoration:none}
+.brand img{width:2rem;height:2rem;border-radius:.45rem}
+.langs{display:flex;border:1px solid var(--edge);border-radius:.75rem;overflow:hidden;background:var(--sheet)}
+.langs button{min-width:48px;min-height:48px;padding:0 .7rem;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.langs button[aria-pressed=true]{background:var(--mark);color:var(--on-mark)}
+.langs button:focus-visible{outline-offset:-5px;border-radius:.75rem}
+.foot{width:100%;max-width:42rem;margin:0 auto;padding:1rem 1rem max(1.5rem,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.foot .switches{display:flex;flex-wrap:wrap;gap:0 1.5rem}
+/* play screens: one quiet way out, nothing else */
+.quiet{min-height:48px;min-width:48px;padding:.25rem .5rem;margin-left:-.5rem;border:0;background:none;color:var(--soft);font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem}
+.quiet svg{width:1.1rem;height:1.1rem}
+.top.play{max-width:42rem;min-height:3.5rem;padding-block:.25rem}
+
+/* ---- buttons ---- */
+.btn{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;min-height:56px;padding:.7rem 1.1rem;border-radius:.85rem;
+  border:2px solid var(--edge);background:var(--sheet);color:var(--ink);font:inherit;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;min-width:0}
+.btn:hover{border-color:var(--pen)}
+.btn.main{background:var(--pen);border-color:var(--pen);color:var(--on-pen);font-size:1.15rem;min-height:60px}
+.btn.main:hover{background:var(--pen-deep);border-color:var(--pen-deep)}
+.btn.bare{border-color:transparent;background:none;color:var(--pen);min-height:48px}
+.btn.bare:hover{text-decoration:underline;text-underline-offset:.2em}
+.btn>span{min-width:0;overflow-wrap:anywhere}
+.acts{display:grid;gap:.75rem;margin-top:1.75rem}
+@media (min-width:34rem){.acts.two{grid-template-columns:1fr 1fr}.acts.two>.main{grid-column:1/-1}}
+
+/* ---- fields and choices ---- */
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;font-size:1.3rem;font-weight:800;line-height:1.15;letter-spacing:-.015em}
+legend+*{margin-top:.75rem}
+label.field{display:block;font-weight:700}
+input[type=text],select{display:block;width:100%;min-height:52px;padding:.5rem .85rem;border:2px solid var(--edge);border-radius:.75rem;background:var(--sheet);color:var(--ink);font:inherit;font-size:1.1rem;font-weight:400}
+label.field input,label.field select{margin-top:.35rem}
+input::placeholder{color:var(--soft);opacity:1}
+input[type=text]:focus,select:focus{outline:3px solid var(--pen);outline-offset:1px;border-color:var(--pen)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{position:relative;display:inline-flex;max-width:100%}
+.chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chip span{display:flex;align-items:center;justify-content:center;min-height:48px;min-width:52px;padding:.4rem .85rem;border:2px solid var(--edge);border-radius:.75rem;background:var(--sheet);font-weight:700;overflow-wrap:anywhere;min-width:0}
+.chip span:only-of-type{min-width:52px}
+.chip input:checked+span{background:var(--mark);border-color:var(--on-mark);color:var(--on-mark)}
+.chip input:focus-visible+span{outline:3px solid var(--pen);outline-offset:3px}
+.switch{display:flex;align-items:center;gap:.85rem;min-height:56px;cursor:pointer;padding:.35rem 0}
+.switch input{appearance:none;flex:none;width:3.25rem;height:1.9rem;margin:0;border-radius:1rem;border:2px solid var(--edge);background:var(--sheet);position:relative;cursor:pointer;transition:background .15s}
+.switch input::after{content:"";position:absolute;left:.2rem;top:50%;width:1.2rem;height:1.2rem;border-radius:50%;background:var(--edge);transform:translateY(-50%);transition:left .15s}
+.switch input:checked{background:var(--pen);border-color:var(--pen)}
+.switch input:checked::after{left:1.55rem;background:var(--on-pen)}
+.switch b{display:block;line-height:1.3}
+.switch small{display:block;font-size:.95rem;color:var(--soft);line-height:1.4}
+.names{display:grid;gap:.75rem}
+.namerow{display:flex;gap:.5rem;align-items:flex-end}
+.namerow label{flex:1;min-width:0}
+.icon-btn{flex:none;width:52px;height:52px;border:0;border-radius:.75rem;background:none;color:var(--soft);cursor:pointer;display:grid;place-items:center}
+.icon-btn:hover{color:var(--no)}
+.icon-btn svg{width:1.4rem;height:1.4rem}
+.error{color:var(--no);font-weight:700}
+
+/* ---- squared paper, the one decorative idea ---- */
+.paper{background-color:var(--sheet);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px;background-position:-1px -1px}
+
+/* ---- score lists ---- */
+.rank{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.rank.block{margin-top:1.5rem}
+.rank li{display:flex;align-items:center;gap:.75rem;padding:.8rem .5rem;border-bottom:1px solid var(--line);font-size:1.15rem}
+.rank .who{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}
+.rank .who small{display:block;font-weight:400;font-size:.95rem;color:var(--soft)}
+.rank .num{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rank li.won{background:var(--mark);color:var(--on-mark);border-radius:.35rem}
+.rank li.won small{color:inherit}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:.6rem .7rem;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{border-bottom:2px solid var(--ink)}
+tfoot th,tfoot td{font-weight:800;border-bottom:0}
+
+/* ---- clock ---- */
+.clock{font-variant-numeric:tabular-nums;font-weight:800;line-height:1;white-space:nowrap}
+.track{height:.5rem;border-radius:.25rem;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;width:100%;background:var(--pen);transform-origin:left}
+.late .clock{color:var(--no)}
+.late .track i{background:var(--no)}
+
+/* ---- question box and short message ---- */
+dialog{width:calc(100% - 2rem);max-width:26rem;padding:1.5rem;border:0;border-radius:1rem;background:var(--sheet);color:var(--ink)}
+dialog::backdrop{background:var(--shade)}
+dialog h2+*{margin-top:.6rem}
+.toast{position:fixed;left:50%;bottom:max(1.25rem,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 2rem);padding:.8rem 1.2rem;border-radius:.75rem;background:var(--ink);color:var(--page);font-weight:700;z-index:9}
+.toast:empty{display:none}
+details>summary{min-height:48px;display:flex;align-items:center;gap:.5rem;font-weight:700;cursor:pointer;color:var(--pen);list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"";width:.55rem;height:.55rem;border:solid currentColor;border-width:0 .16rem .16rem 0;transform:rotate(-45deg);flex:none;transition:transform .15s}
+details[open]>summary::before{transform:rotate(45deg)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* A second tap that comes too fast after a change of screen must not choose anything. */
+.guard{animation:guard .35s}
+@keyframes guard{0%,99%{pointer-events:none}}

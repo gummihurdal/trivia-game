@@ -1,0 +1,19 @@
+/* The hub: two large cards, each with a small picture of its game. */
+main{max-width:62rem;padding-top:1.5rem}
+.foot{max-width:62rem}
+.games{display:grid;gap:1.25rem;margin-top:1.75rem}
+@media (min-width:44rem){.games{grid-template-columns:1fr 1fr;gap:1.75rem}}
+.game{display:flex;flex-direction:column;border-radius:1.25rem;background:var(--sheet);border:2px solid var(--line);color:var(--ink);text-decoration:none;overflow:hidden;transition:border-color .15s}
+.game:hover{border-color:var(--pen)}
+.game .art{height:clamp(9.5rem,30vw,14rem);border-bottom:2px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.game .art svg{width:100%;height:100%}
+.game .words{padding:1.25rem 1.25rem 1.4rem;display:flex;flex-direction:column;flex:1;gap:.4rem}
+.game h2{font-size:1.6rem}
+.game .go{margin-top:auto;padding-top:.9rem}
+.game .go span{display:flex;align-items:center;justify-content:center;min-height:52px;padding:.5rem 1rem;border-radius:.85rem;background:var(--pen);color:var(--on-pen);font-weight:700;font-size:1.15rem;text-align:center}
+.game .state{font-weight:700}
+.game .state mark{background:var(--mark);color:var(--on-mark);padding:.1em .4em;border-radius:.3em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* pictures */
+.art text{font-family:var(--font);font-weight:800;fill:var(--ink)}
+.art .p{fill:var(--sheet);stroke:var(--edge)} .art .l{stroke:var(--line)} .art .m{fill:var(--mark)} .art .under{fill:var(--swipe)} .art .b{fill:var(--pen)} .art .bt{fill:var(--on-pen)} .art .on{fill:var(--on-mark)} .art .red{stroke:var(--no)} .art .w{stroke:var(--pen)}
+.art .tick{stroke:var(--on-mark)}
