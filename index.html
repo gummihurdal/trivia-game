@@ -38,6 +38,8 @@ button small{display:block;font-weight:400;font-size:.9rem;color:var(--mute);mar
 label{display:block;color:var(--mute);font-size:.95rem;min-width:0}
 input{font:inherit;font-size:1.05rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:48px;margin-top:6px}
 input:focus,button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+h1 button{width:auto;margin:0;padding:0 12px;background:none;border:0;font-size:inherit;font-weight:inherit;text-align:center}
+.tools[hidden]{display:none}
 .tools{display:flex;gap:10px;margin-top:14px}
 .tools button{flex:1 1 auto;margin:0;padding:10px 8px;font-size:.95rem;text-align:center;background:transparent}
 dialog{width:calc(100% - 40px);max-width:400px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
@@ -51,10 +53,10 @@ dialog button{text-align:center}
 </head>
 <body>
 <main>
-<h1>Trivia Duel</h1>
+<h1><button id="title" title="Back to the start screen">Trivia Duel</button></h1>
 <p class="sub"><span data-n="0">Sarah</span> vs <span data-n="1">Gudmundur</span> &middot; 100 questions each &middot; general knowledge</p>
 <div class="card" id="app"></div>
-<div class="tools">
+<div class="tools" id="tools">
 <button id="bNames">Names</button>
 <button id="bHome">Switch player</button>
 <button id="bReset">Reset game</button>
@@ -325,8 +327,10 @@ function board(){
   return t;
 }
 function show(){
-  $('bNames').hidden=$('bHome').hidden=G.cur===null;
-  if(G.cur===null)home();else if(G.p[G.cur].i<DECKS[G.cur].length)ask();else done();
+  const start=G.cur===null,playing=!start&&G.p[G.cur].i<DECKS[G.cur].length;
+  $('tools').hidden=playing;
+  $('bNames').hidden=$('bHome').hidden=start; // the start screen has the name fields and player buttons itself
+  if(start)home();else if(playing)ask();else done();
   paintNames();
 }
 function go(k){G.cur=k;save();show();scrollTo(0,0)}
@@ -377,7 +381,7 @@ function done(){
 
 const openBox=d=>{d.returnValue='';d.showModal()};
 document.querySelectorAll('[data-close]').forEach(b=>{b.onclick=()=>b.closest('dialog').close('')});
-$('bHome').onclick=()=>go(null);
+$('bHome').onclick=$('title').onclick=()=>go(null);
 $('bNames').onclick=()=>{
   $('fields').replaceChildren(...DECKS.map((d,k)=>el('label','','Player '+(k+1),nameField(k))));
   openBox($('dNames'));
