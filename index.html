@@ -28,13 +28,48 @@ td{padding:10px 6px;border-top:1px solid var(--line);font-size:1.05rem}
 td:last-child{text-align:right;font-weight:700}
 .center{text-align:center}
 .mute{color:var(--mute)}
+main,button,td{overflow-wrap:anywhere}
+button{min-height:44px}
+.top{gap:12px}
+.top span:last-child{white-space:nowrap}
+td:last-child{overflow-wrap:normal}
+button small{display:block;font-weight:400;font-size:.9rem;color:var(--mute);margin-top:2px}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;color:var(--mute);font-size:.95rem;min-width:0}
+input{font:inherit;font-size:1.05rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:48px;margin-top:6px}
+input:focus,button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+.tools{display:flex;gap:10px;margin-top:14px}
+.tools button{flex:1 1 auto;margin:0;padding:10px 8px;font-size:.95rem;text-align:center;background:transparent}
+dialog{width:calc(100% - 40px);max-width:400px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog p{margin:0 0 8px;font-size:1.1rem;font-weight:600}
+dialog label{margin-top:12px}
+dialog button{text-align:center}
+@media(max-width:520px){.names{grid-template-columns:1fr}}
+@media(max-width:400px){body{padding:16px 14px}.card,dialog{padding:16px}}
 </style>
 </head>
 <body>
 <main>
 <h1>Trivia Duel</h1>
-<p class="sub">Sarah vs Gudmundur &middot; 100 questions each &middot; general knowledge</p>
+<p class="sub"><span data-n="0">Sarah</span> vs <span data-n="1">Gudmundur</span> &middot; 100 questions each &middot; general knowledge</p>
 <div class="card" id="app"></div>
+<div class="tools">
+<button id="bNames">Names</button>
+<button id="bHome">Switch player</button>
+<button id="bReset">Reset game</button>
+</div>
+<dialog id="dNames" aria-label="Player names"><form method="dialog">
+<p>Player names</p>
+<div id="fields"></div>
+<button class="primary" value="ok">Save names</button>
+<button type="button" data-close>Cancel</button>
+</form></dialog>
+<dialog id="dReset" aria-label="Reset game"><form method="dialog">
+<p>Start a new game? Scores go back to zero.</p>
+<button class="primary" value="ok">Yes, new game</button>
+<button type="button" data-close autofocus>Cancel</button>
+</form></dialog>
 </main>
 <script>
 // Each entry: [question, correct answer, wrong, wrong, wrong]
@@ -243,48 +278,117 @@ Gudmundur:[
 ["What is the currency of Sweden?","Krona","Euro","Krone","Mark"],
 ["Which part of the cell is called its 'powerhouse'?","Mitochondria","Nucleus","Ribosome","Chloroplast"]
 ]};
-const app=document.getElementById('app');
+const $=id=>document.getElementById(id),app=$('app');
 const KEY='triviaDuelScores';
-let who,qs,i,score;
-const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
-const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const DECKS=Object.values(SETS);
+const el=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e};
 const shuffle=a=>{for(let j=a.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]]}return a};
+const range=n=>Array.from({length:n},(_,k)=>k);
+
+// Saved state: names, who is on screen (cur, null = start screen), and for each player p[k]:
+// order = question numbers in playing order, opts = answer order per turn (0 is always the right answer),
+// i = current turn, score, pick = answer chosen for the current turn (null = not answered yet)
+const newPlayer=d=>({order:shuffle(range(d.length)),opts:d.map(()=>shuffle(range(4))),i:0,score:0,pick:null});
+const newGame=names=>({v:2,names,cur:null,p:DECKS.map(newPlayer)});
+const isPerm=(a,n)=>Array.isArray(a)&&a.length===n&&range(n).every(k=>a.includes(k));
+const isInt=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
+const validPlayer=(p,n)=>p&&isPerm(p.order,n)&&Array.isArray(p.opts)&&p.opts.length===n&&p.opts.every(o=>isPerm(o,4))
+  &&isInt(p.i,n)&&isInt(p.score,n)&&(p.pick===null||isInt(p.pick,3));
+function load(){
+  let s=null;
+  try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  const named=s&&Array.isArray(s.names)&&s.names.length===2&&s.names.every(x=>typeof x==='string');
+  if(named&&s.v===2&&[null,0,1].includes(s.cur)&&Array.isArray(s.p)&&DECKS.every((d,k)=>validPlayer(s.p[k],d.length)))return s;
+  return newGame(named?s.names:Object.keys(SETS));
+}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
+let G=load();
+
+const nameOf=k=>G.names[k].trim()||'Player '+(k+1);
+const nameEl=k=>{const e=el('span','',nameOf(k));e.dataset.n=k;return e};
+function paintNames(){
+  document.querySelectorAll('[data-n]').forEach(e=>{e.textContent=nameOf(+e.dataset.n)});
+  document.title='Trivia Duel: '+nameOf(0)+' vs '+nameOf(1);
+}
+function nameField(k){
+  const f=el('input');
+  Object.assign(f,{type:'text',maxLength:20,value:G.names[k],placeholder:'Player '+(k+1),autocomplete:'off',spellcheck:false,enterKeyHint:'done'});
+  return f;
+}
 function board(){
-  const s=load(),t=el('table');
-  for(const n of Object.keys(SETS)){const r=el('tr');r.append(el('td','',n),el('td','',s[n]!=null?s[n]+' / 100':'not played yet'));t.append(r)}
+  const t=el('table');
+  DECKS.forEach((d,k)=>{
+    const p=G.p[k],n=d.length;
+    const txt=p.i===n?p.score+' / '+n:p.i||p.pick!==null?p.score+' so far':'not played yet';
+    t.append(el('tr','',el('td','',nameEl(k)),el('td','',txt)));
+  });
   return t;
 }
+function show(){
+  $('bNames').hidden=$('bHome').hidden=G.cur===null;
+  if(G.cur===null)home();else if(G.p[G.cur].i<DECKS[G.cur].length)ask();else done();
+  paintNames();
+}
+function go(k){G.cur=k;save();show();scrollTo(0,0)}
 function home(){
-  app.replaceChildren(el('p','center mute','Who is playing?'));
-  for(const n of Object.keys(SETS)){const b=el('button','big',n);b.onclick=()=>start(n);app.append(b)}
+  const names=el('div','names');
+  DECKS.forEach((d,k)=>{
+    const f=nameField(k);
+    f.oninput=()=>{G.names[k]=f.value;save();paintNames()};
+    f.onkeydown=e=>{if(e.key==='Enter')f.blur()};
+    names.append(el('label','','Player '+(k+1)+' name',f));
+  });
+  app.replaceChildren(names,el('p','center mute','Who is playing?'));
+  DECKS.forEach((d,k)=>{
+    const p=G.p[k];
+    const b=el('button','big',nameEl(k),el('small','',p.i===d.length?'See result':p.i||p.pick!==null?'Continue at question '+(p.i+1):'Start'));
+    b.onclick=()=>go(k);app.append(b);
+  });
   app.append(el('p','center mute','Scores on this device'),board());
 }
-function start(n){who=n;qs=SETS[n];i=0;score=0;ask()}
 function ask(){
-  const [q,right,...wrong]=qs[i];
-  const top=el('div','top');top.append(el('span','',who+' · Question '+(i+1)+' / '+qs.length),el('span','','Score: '+score));
-  const bar=el('div','bar'),fill=el('i');fill.style.width=(i/qs.length*100)+'%';bar.append(fill);
-  app.replaceChildren(top,bar,el('p','q',q));
+  const k=G.cur,p=G.p[k],n=DECKS[k].length,[q,...answers]=DECKS[k][p.order[p.i]];
+  const score=el('span','','Score: '+p.score);
+  const top=el('div','top',el('span','',nameEl(k),' · Question '+(p.i+1)+' / '+n),score);
+  const fill=el('i');fill.style.width=(p.i/n*100)+'%';
+  app.replaceChildren(top,el('div','bar',fill),el('p','q',q));
   const btns=[];
-  for(const o of shuffle([right,...wrong])){
-    const b=el('button','',o);btns.push(b);
+  const reveal=()=>{
+    btns.forEach(([b,o])=>{b.disabled=true;if(o===0)b.classList.add('ok');else if(o===p.pick)b.classList.add('no')});
+    const nx=el('button','primary',p.i+1<n?'Next':'See result');
+    nx.onclick=()=>{p.i++;p.pick=null;save();show()};
+    app.append(nx);nx.focus();
+  };
+  for(const o of p.opts[p.i]){
+    const b=el('button','',answers[o]);btns.push([b,o]);
     b.onclick=()=>{
-      btns.forEach(x=>{x.disabled=true;if(x.textContent===right)x.classList.add('ok')});
-      if(o===right)score++;else b.classList.add('no');
-      const nx=el('button','primary',i+1<qs.length?'Next':'See result');
-      nx.onclick=()=>{i++;i<qs.length?ask():done()};
-      app.append(nx);nx.focus();
+      if(p.pick!==null)return;
+      p.pick=o;if(o===0)p.score++;
+      save();score.textContent='Score: '+p.score;reveal();
     };
     app.append(b);
   }
+  if(p.pick!==null)reveal();
 }
 function done(){
-  const s=load();s[who]=score;save(s);
-  const back=el('button','primary','Back to start');back.onclick=home;
-  app.replaceChildren(el('p','center mute',who+', your final score'),el('div','score',score+' / 100'),board(),back);
+  const k=G.cur,back=el('button','primary','Back to start');back.onclick=()=>go(null);
+  app.replaceChildren(el('p','center mute',nameEl(k),', your final score'),el('div','score',G.p[k].score+' / '+DECKS[k].length),board(),back);
 }
-home();
+
+const openBox=d=>{d.returnValue='';d.showModal()};
+document.querySelectorAll('[data-close]').forEach(b=>{b.onclick=()=>b.closest('dialog').close('')});
+$('bHome').onclick=()=>go(null);
+$('bNames').onclick=()=>{
+  $('fields').replaceChildren(...DECKS.map((d,k)=>el('label','','Player '+(k+1),nameField(k))));
+  openBox($('dNames'));
+};
+$('dNames').onclose=e=>{
+  if(e.target.returnValue!=='ok')return;
+  G.names=[...$('fields').querySelectorAll('input')].map(f=>f.value);save();paintNames();
+};
+$('bReset').onclick=()=>openBox($('dReset'));
+$('dReset').onclose=e=>{if(e.target.returnValue==='ok'){G=newGame(G.names);save();show();scrollTo(0,0)}};
+save();show();
 </script>
 </body>
 </html>
