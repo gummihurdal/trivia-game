@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trivia Duel: Sarah vs Gudmundur</title>
+<style>
+:root{--bg:#10141f;--card:#1b2233;--ink:#f2f4f8;--mute:#93a0b8;--a:#ffb703;--ok:#2ecc71;--no:#ef476f;--line:#2b3550}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center;padding:20px}
+main{width:100%;max-width:640px}
+h1{font-size:1.7rem;margin:.4em 0 .2em;text-align:center}
+p.sub{text-align:center;color:var(--mute);margin:0 0 24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+button{font:inherit;color:var(--ink);background:#243049;border:1px solid var(--line);border-radius:12px;padding:14px 16px;width:100%;text-align:left;cursor:pointer;margin-top:10px;font-size:1.02rem}
+button:hover:not(:disabled){border-color:var(--a)}
+button.big{text-align:center;font-weight:700;font-size:1.15rem;padding:18px}
+button.primary{background:var(--a);color:#1a1300;border-color:var(--a);text-align:center;font-weight:700}
+button.ok{background:var(--ok);border-color:var(--ok);color:#04220f}
+button.no{background:var(--no);border-color:var(--no);color:#fff}
+.top{display:flex;justify-content:space-between;color:var(--mute);font-size:.95rem;margin-bottom:8px}
+.bar{height:8px;background:#243049;border-radius:8px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;background:var(--a);width:0;transition:width .2s}
+.q{font-size:1.25rem;font-weight:600;line-height:1.35;margin:0 0 8px}
+.score{font-size:3.4rem;font-weight:800;text-align:center;margin:8px 0;color:var(--a)}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+td{padding:10px 6px;border-top:1px solid var(--line);font-size:1.05rem}
+td:last-child{text-align:right;font-weight:700}
+.center{text-align:center}
+.mute{color:var(--mute)}
+main,button,td{overflow-wrap:anywhere}
+button{min-height:44px}
+.top{gap:12px}
+.top span:last-child{white-space:nowrap}
+td:last-child{overflow-wrap:normal}
+button small{display:block;font-weight:400;font-size:.9rem;color:var(--mute);margin-top:2px}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;color:var(--mute);font-size:.95rem;min-width:0}
+input{font:inherit;font-size:1.05rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:48px;margin-top:6px}
+input:focus,button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+h1 button{width:auto;margin:0;padding:0 12px;background:none;border:0;font-size:inherit;font-weight:inherit;text-align:center}
+.tools[hidden]{display:none}
+.tools{display:flex;gap:10px;margin-top:14px}
+.tools button{flex:1 1 auto;margin:0;padding:10px 8px;font-size:.95rem;text-align:center;background:transparent}
+dialog{width:calc(100% - 40px);max-width:400px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog p{margin:0 0 8px;font-size:1.1rem;font-weight:600}
+dialog label{margin-top:12px}
+dialog button{text-align:center}
+@media(max-width:520px){.names{grid-template-columns:1fr}}
+@media(max-width:400px){body{padding:16px 14px}.card,dialog{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<h1><button id="title" title="Back to the start screen">Trivia Duel</button></h1>
+<p class="sub"><span data-n="0">Sarah</span> vs <span data-n="1">Gudmundur</span> &middot; 100 questions each &middot; general knowledge</p>
+<div class="card" id="app"></div>
+<div class="tools" id="tools">
+<button id="bNames">Names</button>
+<button id="bHome">Switch player</button>
+<button id="bReset">Reset game</button>
+</div>
+<dialog id="dNames" aria-label="Player names"><form method="dialog">
+<p>Player names</p>
+<div id="fields"></div>
+<button class="primary" value="ok">Save names</button>
+<button type="button" data-close>Cancel</button>
+</form></dialog>
+<dialog id="dReset" aria-label="Reset game"><form method="dialog">
+<p>Start a new game? Scores go back to zero.</p>
+<button class="primary" value="ok">Yes, new game</button>
+<button type="button" data-close autofocus>Cancel</button>
+</form></dialog>
+</main>
+<script>
+// Each entry: [question, correct answer, wrong, wrong, wrong]
+const SETS={
+Sarah:[
+["What is the capital of Australia?","Canberra","Sydney","Melbourne","Perth"],
+["Which is the largest planet in our solar system?","Jupiter","Saturn","Neptune","Earth"],
+["Who painted the Mona Lisa?","Leonardo da Vinci","Michelangelo","Raphael","Rembrandt"],
+["What is the chemical symbol for gold?","Au","Ag","Go","Gd"],
+["How many continents are there?","7","5","6","8"],
+["What is the longest river in South America?","Amazon","Orinoco","Paraná","Magdalena"],
+["Which is the largest ocean?","Pacific","Atlantic","Indian","Arctic"],
+["In which year did World War II end?","1945","1918","1939","1950"],
+["What is the hardest natural substance?","Diamond","Quartz","Topaz","Granite"],
+["Who wrote 'Romeo and Juliet'?","William Shakespeare","Charles Dickens","Johann Wolfgang von Goethe","Molière"],
+["What is the capital of Canada?","Ottawa","Toronto","Vancouver","Montreal"],
+["How many legs does a spider have?","8","6","10","12"],
+["Which gas do plants absorb from the air to make food?","Carbon dioxide","Oxygen","Nitrogen","Hydrogen"],
+["What is the smallest country in the world?","Vatican City","Monaco","San Marino","Liechtenstein"],
+["Which country gave the Statue of Liberty to the USA?","France","United Kingdom","Spain","Italy"],
+["Who composed the opera 'The Magic Flute'?","Mozart","Beethoven","Haydn","Schubert"],
+["What is the highest mountain on Earth?","Mount Everest","K2","Mont Blanc","Kilimanjaro"],
+["What is the currency of Japan?","Yen","Won","Yuan","Baht"],
+["How many bones does an adult human have?","206","186","226","306"],
+["Which planet is known as the Red Planet?","Mars","Venus","Mercury","Jupiter"],
+["Who was the first person to walk on the Moon?","Neil Armstrong","Buzz Aldrin","Yuri Gagarin","John Glenn"],
+["Which language has the most native speakers?","Mandarin Chinese","English","Spanish","Hindi"],
+["What is the largest animal on Earth?","Blue whale","African elephant","Sperm whale","Giraffe"],
+["What is the capital of Spain?","Madrid","Barcelona","Seville","Valencia"],
+["What is H2O better known as?","Water","Salt","Oxygen","Hydrogen peroxide"],
+["In which country are the pyramids of Giza?","Egypt","Mexico","Sudan","Iraq"],
+["How many players does a football (soccer) team have on the pitch?","11","9","10","12"],
+["What is the fastest land animal?","Cheetah","Lion","Pronghorn","Greyhound"],
+["Who painted 'The Starry Night'?","Vincent van Gogh","Claude Monet","Pablo Picasso","Salvador Dalí"],
+["What is the largest hot desert in the world?","Sahara","Gobi","Kalahari","Arabian Desert"],
+["In which year did the Titanic sink?","1912","1905","1920","1898"],
+["What is the capital of Italy?","Rome","Milan","Naples","Venice"],
+["Which organ pumps blood through the body?","Heart","Lungs","Liver","Kidney"],
+["How many strings does a standard guitar have?","6","4","5","8"],
+["Who wrote the Harry Potter books?","J.K. Rowling","J.R.R. Tolkien","Roald Dahl","C.S. Lewis"],
+["Which is the largest country in the world by area?","Russia","Canada","China","USA"],
+["At what temperature does water boil at sea level (in °C)?","100","90","80","120"],
+["How many colours are in a rainbow?","7","5","6","8"],
+["Which animal is on the logo of the WWF?","Giant panda","Tiger","Polar bear","Elephant"],
+["In which city is the Eiffel Tower?","Paris","Lyon","Brussels","Marseille"],
+["Who developed the theory of relativity?","Albert Einstein","Isaac Newton","Niels Bohr","Galileo Galilei"],
+["How many sides does a hexagon have?","6","5","7","8"],
+["Which river flows through Vienna?","Danube","Rhine","Inn","Elbe"],
+["Which planet is closest to the Sun?","Mercury","Venus","Mars","Earth"],
+["Who is the Greek god of the sea?","Poseidon","Zeus","Hades","Apollo"],
+["How often are the Summer Olympic Games held?","Every 4 years","Every 2 years","Every 3 years","Every 5 years"],
+["Which country is shaped like a boot?","Italy","Greece","Portugal","Croatia"],
+["What is the largest organ of the human body?","Skin","Liver","Lungs","Brain"],
+["Who wrote 'The Diary of a Young Girl'?","Anne Frank","Astrid Lindgren","Sophie Scholl","Helen Keller"],
+["Which metal is liquid at room temperature?","Mercury","Lead","Tin","Zinc"],
+["What is the capital of Brazil?","Brasília","Rio de Janeiro","São Paulo","Salvador"],
+["In which city did a famous wall fall in 1989?","Berlin","Vienna","Prague","Warsaw"],
+["Which instrument has 88 keys?","Piano","Organ","Accordion","Harpsichord"],
+["Which of these birds cannot fly?","Penguin","Eagle","Swan","Albatross"],
+["How many players per team are on a basketball court?","5","4","6","7"],
+["Which country has the largest population?","India","China","USA","Indonesia"],
+["What is the Roman numeral for 50?","L","C","D","X"],
+["Which sea lies between Europe and Africa?","Mediterranean Sea","Black Sea","Red Sea","Baltic Sea"],
+["Who is credited with inventing the telephone?","Alexander Graham Bell","Thomas Edison","Nikola Tesla","Guglielmo Marconi"],
+["What is the largest fish in the world?","Whale shark","Great white shark","Manta ray","Bluefin tuna"],
+["What is the capital of Germany?","Berlin","Munich","Hamburg","Frankfurt"],
+["Which vitamin does the body make from sunlight?","Vitamin D","Vitamin A","Vitamin C","Vitamin B12"],
+["Off the coast of which country is the Great Barrier Reef?","Australia","Indonesia","Philippines","Mexico"],
+["What is the square root of 144?","12","11","14","16"],
+["Which planet is famous for its large rings?","Saturn","Mars","Venus","Mercury"],
+["Who wrote 'The Little Prince'?","Antoine de Saint-Exupéry","Jules Verne","Victor Hugo","Albert Camus"],
+["What is the capital of Japan?","Tokyo","Kyoto","Osaka","Yokohama"],
+["Which company makes the iPhone?","Apple","Samsung","Google","Microsoft"],
+["How many minutes are there in a full day?","1440","1240","1600","2400"],
+["Who painted the ceiling of the Sistine Chapel?","Michelangelo","Leonardo da Vinci","Raphael","Botticelli"],
+["What is the tallest animal in the world?","Giraffe","Elephant","Ostrich","Camel"],
+["At what temperature does water freeze in Fahrenheit?","32","0","100","212"],
+["What is the capital of Egypt?","Cairo","Alexandria","Luxor","Giza"],
+["Which sport is played at Wimbledon?","Tennis","Golf","Cricket","Rugby"],
+["Which ancient wonder of the world is still standing?","Great Pyramid of Giza","Colossus of Rhodes","Hanging Gardens of Babylon","Lighthouse of Alexandria"],
+["Which language is spoken in Brazil?","Portuguese","Spanish","French","English"],
+["What is the largest island in the world?","Greenland","Madagascar","Borneo","New Guinea"],
+["Who discovered penicillin?","Alexander Fleming","Louis Pasteur","Marie Curie","Robert Koch"],
+["How many teeth does an adult human normally have?","32","28","30","36"],
+["Which country's flag is a red circle on a white background?","Japan","South Korea","Turkey","Switzerland"],
+["What is the smallest prime number?","2","0","1","3"],
+["Which mountain range lies between France and Spain?","Pyrenees","Alps","Apennines","Carpathians"],
+["In which Italian city is the famous leaning tower?","Pisa","Florence","Rome","Bologna"],
+["Which blood cells carry oxygen?","Red blood cells","White blood cells","Platelets","Plasma cells"],
+["What is the largest lake in Africa?","Lake Victoria","Lake Tanganyika","Lake Malawi","Lake Chad"],
+["Who was the first woman to win a Nobel Prize?","Marie Curie","Rosalind Franklin","Lise Meitner","Mother Teresa"],
+["What is the capital of Turkey?","Ankara","Istanbul","Izmir","Antalya"],
+["Which chess piece moves in an L-shape?","Knight","Bishop","Rook","Pawn"],
+["How many planets are in our solar system?","8","7","9","10"],
+["Which animal is called the 'ship of the desert'?","Camel","Horse","Donkey","Llama"],
+["In which country is Machu Picchu?","Peru","Mexico","Bolivia","Chile"],
+["Which element has the chemical symbol O?","Oxygen","Gold","Osmium","Iron"],
+["What is the longest river in Europe?","Volga","Danube","Rhine","Dnieper"],
+["Who wrote 'Faust'?","Johann Wolfgang von Goethe","Friedrich Schiller","Franz Kafka","Thomas Mann"],
+["How many hearts does an octopus have?","3","1","2","8"],
+["What is the capital of Norway?","Oslo","Bergen","Stockholm","Copenhagen"],
+["In which year was the first iPhone released?","2007","2005","2009","2010"],
+["Which gas makes up most of Earth's atmosphere?","Nitrogen","Oxygen","Carbon dioxide","Argon"],
+["What is the currency of the United Kingdom?","Pound sterling","Euro","Dollar","Franc"],
+["What shape does a DNA molecule have?","Double helix","Sphere","Single ring","Cube"]
+],
+Gudmundur:[
+["What is the capital of New Zealand?","Wellington","Auckland","Christchurch","Sydney"],
+["Which is the smallest planet in our solar system?","Mercury","Mars","Venus","Neptune"],
+["Who painted 'Guernica'?","Pablo Picasso","Salvador Dalí","Joan Miró","Francisco Goya"],
+["What is the chemical symbol for silver?","Ag","Si","Au","Sv"],
+["How many oceans are there?","5","3","4","7"],
+["What is the longest river in Africa?","Nile","Congo","Niger","Zambezi"],
+["Which is the smallest ocean?","Arctic","Indian","Southern","Atlantic"],
+["In which year did World War I begin?","1914","1912","1918","1939"],
+["What is the most abundant element in the universe?","Hydrogen","Helium","Oxygen","Carbon"],
+["Who wrote 'Hamlet'?","William Shakespeare","Christopher Marlowe","Henrik Ibsen","Geoffrey Chaucer"],
+["What is the capital of Switzerland?","Bern","Zürich","Geneva","Basel"],
+["How many legs does an insect have?","6","4","8","10"],
+["Which gas makes the bubbles in fizzy drinks?","Carbon dioxide","Oxygen","Nitrogen","Helium"],
+["What is the second-smallest country in the world?","Monaco","San Marino","Liechtenstein","Malta"],
+["In which country is the Taj Mahal?","India","Pakistan","Iran","Nepal"],
+["Who composed the 'Ode to Joy' symphony (the Ninth)?","Beethoven","Mozart","Bach","Brahms"],
+["What is the highest mountain in the Alps?","Mont Blanc","Matterhorn","Dufourspitze","Grossglockner"],
+["What is the currency of India?","Rupee","Rial","Ringgit","Taka"],
+["How many chambers does the human heart have?","4","2","3","5"],
+["Which planet is often called the Morning Star?","Venus","Mars","Mercury","Jupiter"],
+["Who was the first human in space?","Yuri Gagarin","Neil Armstrong","Alan Shepard","John Glenn"],
+["How many national languages does Switzerland have?","4","2","3","5"],
+["What is the largest land animal?","African elephant","White rhinoceros","Hippopotamus","Giraffe"],
+["What is the capital of Portugal?","Lisbon","Porto","Madrid","Faro"],
+["What is NaCl better known as?","Table salt","Sugar","Baking soda","Chalk"],
+["In which country is Angkor Wat?","Cambodia","Thailand","Vietnam","India"],
+["How many players per team are on the ice in ice hockey (including the goalie)?","6","5","7","11"],
+["What is the fastest bird in the world (in a dive)?","Peregrine falcon","Golden eagle","Common swift","Albatross"],
+["Who painted 'The Scream'?","Edvard Munch","Gustav Klimt","Vincent van Gogh","Wassily Kandinsky"],
+["What is the largest desert of any kind on Earth?","Antarctic Desert","Sahara","Gobi","Arabian Desert"],
+["In which year did humans first land on the Moon?","1969","1961","1965","1972"],
+["What is the capital of Greece?","Athens","Thessaloniki","Sparta","Heraklion"],
+["Which organs filter the blood and produce urine?","Kidneys","Liver","Spleen","Pancreas"],
+["How many strings does a violin have?","4","3","5","6"],
+["Who wrote 'The Lord of the Rings'?","J.R.R. Tolkien","C.S. Lewis","George R.R. Martin","Terry Pratchett"],
+["Which is the second-largest country in the world by area?","Canada","China","USA","Brazil"],
+["What is absolute zero in °C (rounded)?","−273","−100","−373","−459"],
+["Which of these is NOT a primary colour of light?","Yellow","Red","Green","Blue"],
+["Which bird is the national symbol of the USA?","Bald eagle","Golden eagle","Condor","Turkey"],
+["In which city is the Colosseum?","Rome","Athens","Naples","Istanbul"],
+["Who formulated the law of universal gravitation?","Isaac Newton","Galileo Galilei","Johannes Kepler","Albert Einstein"],
+["How many sides does an octagon have?","8","6","7","10"],
+["What is the capital of Iceland?","Reykjavík","Akureyri","Tórshavn","Nuuk"],
+["Which planet is farthest from the Sun?","Neptune","Uranus","Saturn","Jupiter"],
+["Who is the Norse god of thunder?","Thor","Odin","Loki","Freyr"],
+["How many rings are on the Olympic flag?","5","4","6","7"],
+["Which country is nicknamed 'the Hexagon' because of its shape?","France","Spain","Poland","Germany"],
+["What is the largest internal organ of the human body?","Liver","Lungs","Stomach","Heart"],
+["Who wrote the novel '1984'?","George Orwell","Aldous Huxley","Ray Bradbury","H.G. Wells"],
+["Bronze is made mainly of tin and which other metal?","Copper","Iron","Zinc","Lead"],
+["What is the capital of Argentina?","Buenos Aires","Santiago","Montevideo","Córdoba"],
+["In which year was the Soviet Union dissolved?","1991","1985","1989","1993"],
+["Which brass instrument is played with a slide?","Trombone","Trumpet","Tuba","French horn"],
+["What is the largest bird in the world?","Ostrich","Emu","Andean condor","Albatross"],
+["How many players per team are on a volleyball court?","6","4","5","7"],
+["Which African country has the largest population?","Nigeria","Egypt","Ethiopia","South Africa"],
+["What is the Roman numeral for 100?","C","L","D","M"],
+["Which sea lies between Scandinavia and Poland?","Baltic Sea","North Sea","Black Sea","Caspian Sea"],
+["Who is credited with the first commercially practical light bulb?","Thomas Edison","Nikola Tesla","Alexander Graham Bell","Benjamin Franklin"],
+["Which is the largest of the big cats?","Tiger","Lion","Jaguar","Leopard"],
+["What is the capital of Poland?","Warsaw","Kraków","Gdańsk","Prague"],
+["Which vitamin are citrus fruits best known for?","Vitamin C","Vitamin A","Vitamin D","Vitamin K"],
+["To which country do the Galápagos Islands belong?","Ecuador","Peru","Chile","Colombia"],
+["What is 15 squared?","225","195","215","250"],
+["Which planet has the Great Red Spot?","Jupiter","Mars","Saturn","Neptune"],
+["Who wrote 'Don Quixote'?","Miguel de Cervantes","Lope de Vega","Dante Alighieri","Gabriel García Márquez"],
+["What is the capital of South Korea?","Seoul","Busan","Pyongyang","Incheon"],
+["Who founded Microsoft together with Paul Allen?","Bill Gates","Steve Jobs","Larry Page","Jeff Bezos"],
+["How many seconds are there in one hour?","3600","360","1440","6000"],
+["Who sculpted the marble statue 'David' in Florence?","Michelangelo","Donatello","Bernini","Rodin"],
+["Which is the only mammal capable of true flight?","Bat","Flying squirrel","Sugar glider","Colugo"],
+["At what temperature does water boil in Fahrenheit?","212","100","180","200"],
+["What is the capital of Kenya?","Nairobi","Mombasa","Kampala","Addis Ababa"],
+["Which sport is the Tour de France?","Cycling","Running","Motor racing","Sailing"],
+["Which country built the Great Wall?","China","Mongolia","Japan","India"],
+["Which language is spoken in Argentina?","Spanish","Portuguese","Italian","English"],
+["What is the largest island in the Mediterranean Sea?","Sicily","Sardinia","Cyprus","Crete"],
+["Who proposed the theory of evolution by natural selection?","Charles Darwin","Gregor Mendel","Jean-Baptiste Lamarck","Carl Linnaeus"],
+["How many chromosomes do humans normally have?","46","23","44","48"],
+["Which country's flag shows a red maple leaf?","Canada","Peru","Austria","Denmark"],
+["What is pi rounded to two decimal places?","3.14","2.72","3.16","3.41"],
+["Which mountain range separates Europe from Asia?","Ural Mountains","Caucasus","Alps","Himalayas"],
+["In which city is the Sagrada Família?","Barcelona","Madrid","Lisbon","Seville"],
+["Which blood cells fight infections?","White blood cells","Red blood cells","Platelets","Plasma"],
+["What is the deepest lake in the world?","Lake Baikal","Lake Tanganyika","Lake Superior","Caspian Sea"],
+["Who was the first woman in space?","Valentina Tereshkova","Sally Ride","Svetlana Savitskaya","Christa McAuliffe"],
+["What is the capital of Thailand?","Bangkok","Phuket","Hanoi","Chiang Mai"],
+["Which chess piece moves only diagonally?","Bishop","Rook","Knight","Queen"],
+["How many moons does Mars have?","2","0","1","4"],
+["What is the largest living primate?","Gorilla","Orangutan","Chimpanzee","Baboon"],
+["In which country is the ancient city of Petra?","Jordan","Egypt","Syria","Israel"],
+["Which element has the chemical symbol Fe?","Iron","Fluorine","Lead","Tin"],
+["Which river flows through Paris?","Seine","Loire","Rhône","Thames"],
+["Who wrote 'The Metamorphosis'?","Franz Kafka","Hermann Hesse","Thomas Mann","Rainer Maria Rilke"],
+["How many arms does a typical starfish have?","5","4","6","8"],
+["What is the capital of Finland?","Helsinki","Tampere","Tallinn","Riga"],
+["In which year did Tim Berners-Lee propose the World Wide Web?","1989","1975","1995","1999"],
+["What is the second most common gas in Earth's atmosphere?","Oxygen","Nitrogen","Argon","Carbon dioxide"],
+["What is the currency of Sweden?","Krona","Euro","Krone","Mark"],
+["Which part of the cell is called its 'powerhouse'?","Mitochondria","Nucleus","Ribosome","Chloroplast"]
+]};
+const $=id=>document.getElementById(id),app=$('app');
+const KEY='triviaDuelScores';
+const DECKS=Object.values(SETS);
+const el=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e};
+const shuffle=a=>{for(let j=a.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]]}return a};
+const range=n=>Array.from({length:n},(_,k)=>k);
+
+// Saved state: names, who is on screen (cur, null = start screen), and for each player p[k]:
+// order = question numbers in playing order, opts = answer order per turn (0 is always the right answer),
+// i = current turn, score, pick = answer chosen for the current turn (null = not answered yet)
+const newPlayer=d=>({order:shuffle(range(d.length)),opts:d.map(()=>shuffle(range(4))),i:0,score:0,pick:null});
+const newGame=names=>({v:2,names,cur:null,p:DECKS.map(newPlayer)});
+const isPerm=(a,n)=>Array.isArray(a)&&a.length===n&&range(n).every(k=>a.includes(k));
+const isInt=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max;
+const validPlayer=(p,n)=>p&&isPerm(p.order,n)&&Array.isArray(p.opts)&&p.opts.length===n&&p.opts.every(o=>isPerm(o,4))
+  &&isInt(p.i,n)&&isInt(p.score,n)&&(p.pick===null||isInt(p.pick,3));
+function load(){
+  let s=null;
+  try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  const named=s&&Array.isArray(s.names)&&s.names.length===2&&s.names.every(x=>typeof x==='string');
+  if(named&&s.v===2&&[null,0,1].includes(s.cur)&&Array.isArray(s.p)&&DECKS.every((d,k)=>validPlayer(s.p[k],d.length)))return s;
+  return newGame(named?s.names:Object.keys(SETS));
+}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
+let G=load();
+
+const nameOf=k=>G.names[k].trim()||'Player '+(k+1);
+const nameEl=k=>{const e=el('span','',nameOf(k));e.dataset.n=k;return e};
+function paintNames(){
+  document.querySelectorAll('[data-n]').forEach(e=>{e.textContent=nameOf(+e.dataset.n)});
+  document.title='Trivia Duel: '+nameOf(0)+' vs '+nameOf(1);
+}
+function nameField(k){
+  const f=el('input');
+  Object.assign(f,{type:'text',maxLength:20,value:G.names[k],placeholder:'Player '+(k+1),autocomplete:'off',spellcheck:false,enterKeyHint:'done'});
+  return f;
+}
+function board(){
+  const t=el('table');
+  DECKS.forEach((d,k)=>{
+    const p=G.p[k],n=d.length;
+    const txt=p.i===n?p.score+' / '+n:p.i||p.pick!==null?p.score+' so far':'not played yet';
+    t.append(el('tr','',el('td','',nameEl(k)),el('td','',txt)));
+  });
+  return t;
+}
+function show(){
+  const start=G.cur===null,playing=!start&&G.p[G.cur].i<DECKS[G.cur].length;
+  $('tools').hidden=playing;
+  $('bNames').hidden=$('bHome').hidden=start; // the start screen has the name fields and player buttons itself
+  if(start)home();else if(playing)ask();else done();
+  paintNames();
+}
+function go(k){G.cur=k;save();show();scrollTo(0,0)}
+function home(){
+  const names=el('div','names');
+  DECKS.forEach((d,k)=>{
+    const f=nameField(k);
+    f.oninput=()=>{G.names[k]=f.value;save();paintNames()};
+    f.onkeydown=e=>{if(e.key==='Enter')f.blur()};
+    names.append(el('label','','Player '+(k+1)+' name',f));
+  });
+  app.replaceChildren(names,el('p','center mute','Who is playing?'));
+  DECKS.forEach((d,k)=>{
+    const p=G.p[k];
+    const b=el('button','big',nameEl(k),el('small','',p.i===d.length?'See result':p.i||p.pick!==null?'Continue at question '+(p.i+1):'Start'));
+    b.onclick=()=>go(k);app.append(b);
+  });
+  app.append(el('p','center mute','Scores on this device'),board());
+}
+function ask(){
+  const k=G.cur,p=G.p[k],n=DECKS[k].length,[q,...answers]=DECKS[k][p.order[p.i]];
+  const score=el('span','','Score: '+p.score);
+  const top=el('div','top',el('span','',nameEl(k),' · Question '+(p.i+1)+' / '+n),score);
+  const fill=el('i');fill.style.width=(p.i/n*100)+'%';
+  app.replaceChildren(top,el('div','bar',fill),el('p','q',q));
+  const btns=[];
+  const reveal=()=>{
+    btns.forEach(([b,o])=>{b.disabled=true;if(o===0)b.classList.add('ok');else if(o===p.pick)b.classList.add('no')});
+    const nx=el('button','primary',p.i+1<n?'Next':'See result');
+    nx.onclick=()=>{p.i++;p.pick=null;save();show()};
+    app.append(nx);nx.focus();
+  };
+  for(const o of p.opts[p.i]){
+    const b=el('button','',answers[o]);btns.push([b,o]);
+    b.onclick=()=>{
+      if(p.pick!==null)return;
+      p.pick=o;if(o===0)p.score++;
+      save();score.textContent='Score: '+p.score;reveal();
+    };
+    app.append(b);
+  }
+  if(p.pick!==null)reveal();
+}
+function done(){
+  const k=G.cur,back=el('button','primary','Back to start');back.onclick=()=>go(null);
+  app.replaceChildren(el('p','center mute',nameEl(k),', your final score'),el('div','score',G.p[k].score+' / '+DECKS[k].length),board(),back);
+}
+
+const openBox=d=>{d.returnValue='';d.showModal()};
+document.querySelectorAll('[data-close]').forEach(b=>{b.onclick=()=>b.closest('dialog').close('')});
+$('bHome').onclick=$('title').onclick=()=>go(null);
+$('bNames').onclick=()=>{
+  $('fields').replaceChildren(...DECKS.map((d,k)=>el('label','','Player '+(k+1),nameField(k))));
+  openBox($('dNames'));
+};
+$('dNames').onclose=e=>{
+  if(e.target.returnValue!=='ok')return;
+  G.names=[...$('fields').querySelectorAll('input')].map(f=>f.value);save();paintNames();
+};
+$('bReset').onclick=()=>openBox($('dReset'));
+$('dReset').onclose=e=>{if(e.target.returnValue==='ok'){G=newGame(G.names);save();show();scrollTo(0,0)}};
+save();show();
+</script>
+</body>
+</html>
